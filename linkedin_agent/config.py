@@ -15,7 +15,7 @@ LINKEDIN_USER_URN = os.getenv("LINKEDIN_USER_URN")  # format: urn:li:person:{use
 # AI Model Configuration
 # "auto" (default): Ollama local (free) with Claude Haiku fallback.
 # Force one with AI_PROVIDER: "ollama", "claude", or "groq".
-AI_PROVIDER = os.getenv("AI_PROVIDER", "auto").lower()
+AI_PROVIDER = os.getenv("AI_PROVIDER", "claude").lower()  # Dec 2026: was "auto" (local Llama 8B first)
 
 # Groq configuration (free tier; key currently invalid — not in auto chain)
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
@@ -171,8 +171,8 @@ DUD_IMPRESSIONS = 100
 # LinkedIn hard limit is 3,000 CHARACTERS. Proven winners are tight first-person
 # stories (150-350 words) — forcing 250+ pushes toward padding/advice, the
 # losing format. Allow short, punchy stories.
-POST_MIN_LENGTH = 120
-POST_MAX_LENGTH = 350
+POST_MIN_LENGTH = 70
+POST_MAX_LENGTH = 260
 POST_MAX_CHARS = 2900
 
 # AI slop banned phrases - STRICT anti-slop enforcement
@@ -207,3 +207,14 @@ def ensure_directories():
 def get_timestamp():
     """Get current timestamp in ISO format."""
     return datetime.utcnow().isoformat() + "Z"
+
+
+# ── Review before anything goes out (Dec 2026) ──────────────────────────────
+# Every post is saved to Zernio as a DRAFT for Sahawat to read, edit and
+# schedule himself. Nothing publishes on its own. Set SAVE_AS_DRAFT=0 only if
+# he decides otherwise.
+SAVE_AS_DRAFT = os.getenv("SAVE_AS_DRAFT", "1") == "1"
+
+# Draft days: Tuesday, Thursday, Saturday (Monday = 0). Other days the daily
+# job only refreshes analytics.
+DRAFT_WEEKDAYS = (1, 3, 5)

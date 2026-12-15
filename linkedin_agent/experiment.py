@@ -17,10 +17,9 @@ EXPERIMENTS = {
     "closing_mechanic": {
         "dimension": "How the post ends (the share/engagement driver)",
         "arms": {
-            "reflective_question": "End with one open, reflective question that invites the reader to share their own version of this story.",
-            "tag_someone": "End by asking the reader to tag one specific person who needs to hear this today.",
-            "share_if": "End with a single line that invites the reader to repost this if they have lived it, so it reaches someone who needs it.",
-            "lesson_ask": "End by asking the reader what their own detour taught them, inviting a comment with their lesson.",
+            # Dec 2026: no "tag someone" / "repost this" asks. Two natural endings.
+            "simple_question": "End with one short, simple question about the reader's own life.",
+            "plain_close": "End on the last true line. No question and no call to action.",
         },
     },
 }

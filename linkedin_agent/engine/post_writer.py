@@ -137,6 +137,7 @@ def opener_issue(post: str) -> str:
     line = next((ln.strip() for ln in (post or "").split("\n") if ln.strip()), "")
     if not line:
         return "post is empty"
+    return ""  # Dec 2026: openings may vary; the I/My + concrete-detail rule pushed it to invent
     if not re.match(r"^(I |I'|My )", line):
         return f'opener must start with "I " or "My " — got: {line[:70]!r}'
     if not (_CONCRETE_OPENER_RE.search(line) or _has_proper_noun(line)):
@@ -207,24 +208,19 @@ class PostWriter:
     def round_1_draft(self, hook: str, pain_point: str, avoid: str = "",
                       experiment_instruction: str = "") -> str:
         """Round 1: Write the draft post."""
-        proven = self._proven_hooks_block()
-        # Ground the opening in proven viral frameworks (Blotato hook library),
-        # picked from this theme/wedge. The system prompt still owns the voice;
-        # this only shapes the hook pattern.
-        frameworks = frameworks_block(pain_point)
-        fw_block = f"\n\n{frameworks}" if frameworks else ""
+        # Dec 2026: the "proven hooks" few-shot and the hook-framework block are
+        # off. The proven hooks were this account's own past openers, many of
+        # them invented, and the frameworks asked the model to "fill every
+        # [bracket] with a REAL number", which it did by making numbers up.
         avoid_block = f"\n\nFRESHNESS (important):\n{avoid}" if avoid else ""
-        exp_block = f"\n\nENDING (follow exactly): {experiment_instruction}" if experiment_instruction else ""
+        exp_block = f"\n\nENDING: {experiment_instruction}" if experiment_instruction else ""
 
-        user_message = f"""Write a LinkedIn post — a true first-person story {self.draft_subject} — on this theme:
+        user_message = f"""Draft one LinkedIn post {self.draft_subject}, on this theme:
 
 THEME: {pain_point}
 
-STARTING IMAGE (rewrite into a vivid first-person opening scene if useful, or replace with a stronger real moment): {hook}
-
-{proven}{fw_block}{avoid_block}{exp_block}
-
-Tell ONE specific moment. Real numbers, real objects, a turn, one honest reflection. No advice-giving, no second person."""
+Use one moment from the story bank that fits the theme. Tell it plainly, say honestly how it felt, and end with one small reflection.
+Do not add any person, place, time, date, age or number that is not in the story bank. Where a real detail is needed, write [what is needed] in square brackets instead.{avoid_block}{exp_block}"""
 
         print("\n[ROUND 1] Writing draft...")
         try:
@@ -578,9 +574,7 @@ POST:
                 slop_pass and
                 not second_person_open and
                 opener_fail == "" and
-                len(markdown_found) == 0 and
-                has_cta and
-                has_question
+                len(markdown_found) == 0
             )
         }
 
@@ -618,7 +612,7 @@ POST:
 
         # If the ONLY failure is a missing CTA, append the standard brand
         # CTA instead of discarding the whole generation
-        if not validation["valid"] and not validation["has_cta"] and \
+        if self.cta_fallback and not validation["valid"] and not validation["has_cta"] and \
                 validation["length_ok"] and validation["banned_phrases_ok"] and \
                 validation["slop_ok"] and validation["has_closing_question"]:
             print("⚠ No CTA detected — appending standard brand CTA")
@@ -670,7 +664,7 @@ POST:
         # but its hook scores below the rescue threshold, run ONE targeted opening
         # rewrite. Advisory-only — it never blocks publish, only upgrades a winner.
         v_dims = validation.get("virality_dims", {})
-        if validation.get("valid") and v_dims.get("hook", 10) < HOOK_RESCUE_BELOW:
+        if False and validation.get("valid") and v_dims.get("hook", 10) < HOOK_RESCUE_BELOW:  # off Dec 2026: it forced invented numbers
             print(f"⚠ Weak hook (virality {validation['virality_score']}/100, "
                   f"hook {v_dims['hook']}/10) — running hook rescue")
             rescued = self.fix_hook(final_post, validation.get("virality_fixes", []))

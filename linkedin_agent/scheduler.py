@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from linkedin_agent.config import (
     ZERNIO_API_KEY, LINKEDIN_ACCOUNT_ID, LINKEDIN_SCHEDULE_TIME,
     LINKEDIN_SCHEDULE_TZ, LINKEDIN_FIRST_COMMENT, LINKEDIN_DAILY_LIMIT,
-    SCHEDULE_LOG_FILE, DATA_DIR, PUBLISH_VIA
+    SCHEDULE_LOG_FILE, DATA_DIR, PUBLISH_VIA, SAVE_AS_DRAFT
 )
 from linkedin_agent.engine.platform_cta import apply_crosspost_cta
 from zernio_client import ZernioClient
@@ -139,7 +139,8 @@ class Scheduler:
         """
         print(f"\nScheduling post to LinkedIn (route: {PUBLISH_VIA})...")
 
-        if PUBLISH_VIA == "direct" and self.linkedin_api and image_path and os.path.exists(image_path):
+        if (PUBLISH_VIA == "direct" and not SAVE_AS_DRAFT and "[" not in post_content
+                and self.linkedin_api and image_path and os.path.exists(image_path)):
             result = self._publish_via_linkedin_api(post_content, image_path)
             if result.get("success"):
                 return result
@@ -204,11 +205,14 @@ class Scheduler:
                 "accountId": self.linkedin_account_id,
                 "customContent": post_content,
                 "scheduledFor": scheduled_for,
-                "platformSpecificData": {
-                    "firstComment": first_comment
-                }
             }
         ]
+        if first_comment:
+            platforms[0]["platformSpecificData"] = {"firstComment": first_comment}
+
+        # A draft with a [bracket] still needs a real detail from Sahawat, so it
+        # can never be scheduled, whatever SAVE_AS_DRAFT says.
+        is_draft = SAVE_AS_DRAFT or "[" in post_content
 
         # Cross-post to the vertical's IG/FB accounts — but only with an image,
         # because Instagram rejects media-less posts. No image → LinkedIn only.
@@ -243,14 +247,15 @@ class Scheduler:
                 scheduled_for=scheduled_for,
                 timezone=LINKEDIN_SCHEDULE_TZ,
                 platforms=platforms,
-                media_items=media_items
+                media_items=media_items,
+                is_draft=is_draft,
             )
 
             # Extract post ID from response
             post_id = response.get("_id") or response.get("id") or response.get("post", {}).get("_id")
 
             if post_id:
-                print(f"✓ Post scheduled via Zernio!")
+                print("✓ Draft saved in Zernio for review" if is_draft else "✓ Post scheduled via Zernio!")
                 print(f"  Post ID: {post_id}")
                 print(f"  Scheduled for: {scheduled_for}")
                 return {
@@ -259,6 +264,7 @@ class Scheduler:
                     "scheduled_for": scheduled_for,
                     "image_url": image_url,
                     "crossposted": crossposted,
+                    "draft": is_draft,
                     "source": "zernio"
                 }
             else:

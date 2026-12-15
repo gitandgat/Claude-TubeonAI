@@ -94,6 +94,7 @@ class ZernioClient:
         platforms: list,
         media_items: list = None,
         title: str = None,
+        is_draft: bool = False,
     ) -> dict:
         """
         Schedule a post to one or more platforms.
@@ -125,6 +126,11 @@ class ZernioClient:
 
         if title:
             payload["title"] = title
+
+        # isDraft wins over scheduledFor in Zernio: the post is saved as a draft
+        # and the scheduled time is only a suggestion.
+        if is_draft:
+            payload["isDraft"] = True
 
         resp = self.session.post(f"{BASE_URL}/posts", json=payload)
         resp.raise_for_status()

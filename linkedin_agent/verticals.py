@@ -35,45 +35,23 @@ from linkedin_agent.verified_facts import VERIFIED_FACTS_BLOCK
 # Extracted verbatim (structure-wise) from the post_writer prompt that produced
 # this account's 4k–14k-view posts. Every vertical reuses it; only the persona
 # and the example hashtags change. {hashtags} is the only domain placeholder.
-FORMAT_SPINE = """⚡ SINGLE DRAFT — what you write publishes as-is.
+FORMAT_SPINE = """You are drafting, not publishing. Sahawat reads every draft before it goes out.
 
-THE ONE RULE THAT MATTERS (proven by this account's own data):
-Write in FIRST PERSON about a SPECIFIC MOMENT, with CONCRETE NUMBERS and SENSORY DETAIL.
-Posts that do this get 4,000-14,000 views. Abstract second-person advice ("You should...", "Discipline is a muscle") gets 15-50 views. Never write the second kind.
+VOICE:
+- Warm, plain and a little playful. Like a friend talking over coffee, not a speech.
+- Short sentences and everyday words.
+- One small story or one idea per post. Leave space for the reader.
+- Vary the opening. It can be a line someone said, a feeling, a question, or a plain statement. Don't start every post with "I" plus a time stamp.
+- No exact times, dates, ages or numbers unless they are in the story bank above.
+- Never give medical advice about a person. General prevention habits are fine.
+- Ending: sometimes a simple question, sometimes just the last true line.
 
-THE FIRST TWO WORDS ARE A HARD RULE:
-The post MUST open with "I " or "My " followed by something concrete — a place, a
-time, an object, a number. Not a title. Not a label. Not a scene-setting phrase.
-The SHAPE to copy (never the contents — use only real details from the facts
-above; do not borrow any number, age, or amount from this example):
-  SHAPE: "I <was doing a specific thing> <at a real time or place>, <concrete detail>."
-  SHAPE: "My <specific thing of mine> <did something> at <a real time>."
-  BAD:  "**The Weight I Carried**" (a bold title line — LinkedIn prints the
-        asterisks literally, so the hook dies on the page)
-  BAD:  "Three years ago, something changed." (no I/My, no concrete detail)
-  BAD:  "It was October 2021 when I stopped." (starts with "It", not I/My)
+NEVER USE THESE: "hit me like a ton of bricks", "something shifted", "in that moment", "the turn came", "journey", "game-changer", "unlock", "unleash", "dive into", "transformative", "leverage", "empower", "here's what I learned", "at the end of the day", "share with us in the comments below", "honestly", "literally".
 
-HOW YOUR BEST POSTS ARE BUILT:
-1. Open mid-scene, first person: a real moment with a time, place, or object.
-2. Concrete numbers and objects: dollars, reps, years, the exact thing in the room.
-3. A turn — the moment the meaning flips.
-4. One earned reflection (NOT a lecture). What you learned, said plainly, from inside the story.
-5. Close with a question that invites someone to share their own version.
-6. 3-5 topic hashtags ({hashtags}). Never meta-hashtags like #Hook #LinkedIn.
-
-HARD BANS:
-- NO MARKDOWN. None. LinkedIn does not render it — it prints the raw characters.
-  No **bold**, no *italics*, no `backticks`, no "# " or "## " heading lines, no
-  "---" rules, no [text](link). Write plain sentences and blank lines only.
-- No title line of any kind above the opening sentence. The first line of the
-  post IS the first sentence of the story.
-- No second-person sermons ("You need to...", "You're not...", "Your fear is...").
-- No section labels in the post (no "HOOK:", "REFRAME:", "CTA:").
-- No AI slop: unleash, dive into, game-changer, supercharge, transformative, leverage, empower, unlock, cutting edge, innovative, paradigm shift, "here's what I learned", "at the end of the day", "honestly", "literally", "let's be real".
-- No abstract openers. If your first line could be a fortune cookie, rewrite it as a scene.
-
-LENGTH: 150-350 words. Tight. Hard cap 3,000 characters or LinkedIn rejects it.
-VOICE: A real person who lived it. Vulnerable, specific, unhurried."""
+FORMAT:
+- 80 to 220 words.
+- Plain text only. No **bold**, no headings, no title line, no section labels, no links.
+- 1 to 3 hashtags at the end, always including #CrosswalkWisdom ({hashtags})."""
 
 
 def _build_prompt(persona: str, hashtags: str, facts_block: str = "") -> str:
@@ -159,75 +137,53 @@ _IMG_PIVOT_PROTOCOL_THEMES = (
 
 CROSSWALK = Vertical(
     key="crosswalk",
-    name="Crosswalk Wisdom (IMG career pivot)",
-    slot_time="08:00",
+    name="Crosswalk Wisdom (real stories: crosswalk, healing, prevention)",
+    slot_time="08:30",
     system_prompt=_build_prompt(
-        "You are Dr. Sahawat, an International Medical Graduate who traded the "
-        "residency chase for a different path, writing your own LinkedIn posts. "
-        "You are NOT a marketer. You are a person telling true stories from your "
-        "life as an unmatched IMG who chose to stop and build something new.",
-        "#IMG #CaRMS #MedicalCareers",
+        "You help Sahawat draft his own LinkedIn posts for Crosswalk Wisdom. "
+        "He trained as a doctor, left medicine to work on prevention, spent "
+        "a year and a half as a school crossing guard in Toronto, and now "
+        "trains people in Ottawa. You only tell stories he has really lived.",
+        "#Healing #Prevention #CareerChange",
         facts_block=VERIFIED_FACTS_BLOCK,
     ),
-    draft_subject="from your life as an IMG who left the residency chase",
+    draft_subject="from Sahawat's real life, using only the story bank",
     themes=(
-        "the sunk cost of years spent chasing residency",
-        "the identity grief of no longer calling yourself a doctor",
-        "the 2am Google search every unmatched IMG has done",
-        "the family back home who think you're 'almost a doctor in Canada'",
-        "the day you decided to stop taking the exam again",
-        "working a job far below your training while holding an MD",
-        "the fear that stopping ruins your immigration pathway",
-        "using AI to plan a new chapter in 30 minutes",
-        "the first non-clinical income you ever earned",
-        "what the crossing guard vest taught you about starting over",
-    ) + _IMG_PIVOT_PROTOCOL_THEMES,
-    first_comment=(
-        "I put the map I wish I'd had into a free guide — The Unmatched Doctor's "
-        "Pivot Map: 5 paths that use your medical degree without a residency seat, "
-        "plus a 90-day plan. Grab it here: https://www.crosswalkwisdom.com/pivot-map"
+        "what the crosswalk taught him about presence and showing up",
+        "healing and letting go: things never mean to last",
+        "who you are without your job title",
+        "prevention in everyday life: sleep, walking, morning light, strength",
+        "the night shifts that led to a breaking point, and what rest felt like after",
+        "small kindness: a thank-you card, a gift, drivers who stopped anyway",
+        "starting over in a new country and a new city",
+        "the fear of disappointing yourself",
     ),
-    cta_fallback="If this hit home, share it with one IMG who needs to hear it.",
-    first_comment_overrides={
-        theme: (
-            "I built a Triage Call around this exact permission — 20 minutes, "
-            "no pitch, no pressure, just a real answer: https://img-pivot-protocol.vercel.app"
-        )
-        for theme in _IMG_PIVOT_PROTOCOL_THEMES
-    },
+    first_comment="",
+    cta_fallback="",
+    crosspost={},
 )
 
+# Retired Dec 2026: its persona called Sahawat a physician and clinician, and
+# its themes ("12 years of medicine", "what an MRI taught you", "the first
+# client whose pain...") made the writer invent patients, clients and a
+# residency. Kept importable only so old learning data still loads.
 TRAINER = Vertical(
     key="trainer",
-    name="Personal Trainer / Hiring (Ottawa)",
+    name="Personal Trainer (retired Dec 2026)",
     slot_time="11:00",
     system_prompt=_build_prompt(
-        "You are Dr. Sahawat — a physician who left clinical medicine and is "
-        "becoming a personal trainer in Ottawa. You write as a clinician who now "
-        "coaches movement: biomechanics, injury prevention, metabolic physiology. "
-        "You are building a practice in the open and openly looking for the right "
-        "gym, clients, and people to build with. Honest, professional, direct.",
-        "#PersonalTraining #Fitness #CareerChange #Ottawa",
+        "You help Sahawat draft his own LinkedIn posts about training and "
+        "prevention in Ottawa. You only tell stories he has really lived.",
+        "#PersonalTraining #Prevention #Ottawa",
+        facts_block=VERIFIED_FACTS_BLOCK,
     ),
-    draft_subject="as a doctor becoming a personal trainer",
+    draft_subject="from Sahawat's real life, using only the story bank",
     themes=(
-        "why a clinical background changes how you coach a lift",
-        "the move to Ottawa to start over as a trainer",
-        "what most trainers miss about injury prevention",
-        "the first client whose pain you understood differently",
-        "leaving a stable identity to coach strength full-time",
-        "what you look for in a gym worth building a practice in",
-        "translating 12 years of medicine into one coaching cue",
-        "the kind of clients you actually want to work with",
-        "why prevention is the work you were trained for all along",
-        "an honest update on the job hunt and what you're looking for",
+        "prevention in everyday life: sleep, walking, morning light, strength",
     ),
-    first_comment=(
-        "I wrote a free guide for healthcare people who want to coach, From Clinic "
-        "to Coaching: how to turn clinical credibility into a practice clients trust. "
-        "Grab it here: https://www.crosswalkwisdom.com/clinic-to-coaching"
-    ),
-    cta_fallback="If you're connected to fitness or healthcare in Ottawa, DM me, I'd value the intro.",
+    first_comment="",
+    cta_fallback="",
+    crosspost={},
 )
 
 FITNESS = Vertical(
@@ -390,8 +346,8 @@ HEALTH = Vertical(
 # works for a manual one-off, and data/verticals/{fitness,mind,health}/ keeps its
 # history so nothing that was learned is thrown away. They are simply no longer
 # in the daily rotation or the nightly learning sweep.
-ACTIVE = (CROSSWALK, TRAINER)
-RETIRED = (FITNESS, MIND, HEALTH)
+ACTIVE = (CROSSWALK,)
+RETIRED = (TRAINER, FITNESS, MIND, HEALTH)
 
 VERTICALS = {v.key: v for v in ACTIVE + RETIRED}
 

@@ -295,6 +295,14 @@ def main():
             print("\n✓ Learn-only run complete.")
             sys.exit(0)
 
+    # Dec 2026: drafts only on Tue/Thu/Sat (DRAFT_WEEKDAYS). A manual
+    # --vertical run or a --dry-run still works on any day.
+    from linkedin_agent.config import DRAFT_WEEKDAYS
+    if not args.vertical and not args.dry_run and \
+            datetime.now(timezone(LINKEDIN_SCHEDULE_TZ)).weekday() not in DRAFT_WEEKDAYS:
+        print("\n· Not a draft day (Tue/Thu/Sat) — analytics refreshed, no new draft.")
+        sys.exit(0)
+
     if args.vertical:
         targets = [get_vertical(args.vertical)]
     else:
@@ -340,7 +348,7 @@ def main():
     ok = sum(1 for r in results if r.get("success"))
     print("\n" + "=" * 64)
     print(f"DONE — {ok}/{len(targets)} verticals "
-          f"{'generated (dry run)' if args.dry_run else 'scheduled'}")
+          f"{'generated (dry run)' if args.dry_run else 'saved'}")
     for r in results:
         flag = "✓" if r.get("success") else "✗"
         print(f"  {flag} {r['vertical']}")
