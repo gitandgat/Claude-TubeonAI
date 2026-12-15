@@ -44,40 +44,61 @@ FALLBACK_PHOTO = SADTALKER / "examples" / "source_image" / "happy.png"
 
 VOISPARK_URL = "https://api.voispark.com/api/tts/generate"
 
-# ── Vertical hook scripts (first-person, anti-slop, ~18-22s spoken) ───────────
-# These are talking-head INTROS. They hook + tee up the animation; the link lives
-# in the post's first comment, never the spoken script.
+# ── Reel scripts (Dec 2026): only stories Sahawat has really told ────────────
+# The old hooks here were invented ("a doctor told me she'd applied to the match
+# four times", "I sat in my car for an hour before a shift", "I trained as a
+# physician"). These come from his own story bank. He reads them in his own
+# voice (--audio), so he can change any line that isn't quite right as he goes.
+# About 25-30 seconds each when spoken.
 HOOKS: dict[str, str] = {
-    "crosswalk": (
-        "A doctor told me she'd applied to the match four times. "
-        "When I asked what she'd do if she stopped, she went quiet. "
-        "If you're an unmatched IMG, the real question isn't how to match. "
-        "It's what your training is worth outside it."
+    "good-morning": (
+        "Good morning. "
+        "For a year and a half, I said that to hundreds of people a day. "
+        "I was a school crossing guard in Toronto, after I left medicine. "
+        "I didn't know how lonely I was until I started looking people in the eye every morning. "
+        "Kids. Parents. Drivers in a rush who still stopped. "
+        "Nobody asked about my title. They noticed that I showed up. "
+        "You are worthy without your job title."
     ),
-    "trainer": (
-        "Most trainers count your reps. Almost none read what your body is telling them. "
-        "I spent years reading bodies for a living before I ever read one in a gym. "
-        "That gap is the difference between getting sore and getting stronger."
+    "letting-go": (
+        "Things never mean to last. "
+        "When I left medicine, I held on to a picture of how my life should look. "
+        "For a long time I was unhappy, and I blamed what happened. "
+        "Now I think I was unhappy because I wanted it to be the way I thought. "
+        "Letting go didn't feel like giving up. It felt like putting something heavy down. "
+        "What are you still holding the way you think it should be?"
     ),
-    "fitness": (
-        "Most fitness advice exists to sell you something. "
-        "The supplement, the program, the six-week shortcut. "
-        "I trained as a physician first, so I read the study before I trust the claim. "
-        "Here's what the research actually says about building muscle after forty."
-    ),
-    "mind": (
-        "I once sat in my car for an hour before a shift, unable to walk in. "
-        "Not because I couldn't do the work, but because I'd stopped recognizing who was doing it. "
-        "If you're capable and still stuck, the problem isn't capacity. "
-        "It's the voice in your head."
-    ),
-    "health": (
-        "Most people treat their sixties like a waiting room. "
-        "Sit still, take the pills, hope nothing breaks. "
-        "The data says the opposite. The decade ahead of you answers more to what you do now "
-        "than to anything on your chart. Here's where to start."
+    "night-shifts": (
+        "During COVID, I worked four night shifts in a row. "
+        "By the end, I hit a breaking point. "
+        "Later, after I left medicine, I had my first restful week. "
+        "Now I work on prevention, and I think about that week a lot. "
+        "Prevention isn't only blood pressure and walking. "
+        "It's noticing you're running on empty, before your body decides for you. "
+        "Pushing through is not the same as being okay."
     ),
 }
+
+# His own voice recordings: voice/<slug>.m4a (or .wav/.mp3), e.g. voice/good-morning.m4a
+VOICE = ROOT / "voice"
+
+
+def own_voice_wav(src: Path, out_wav: Path) -> Path:
+    """Convert his recording (Voice Memos .m4a, .mp3 or .wav) to the 16 kHz mono
+    wav SadTalker reads best."""
+    out_wav.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src),
+                    "-ac", "1", "-ar", "16000", str(out_wav)], check=True)
+    print(f"  your voice -> {out_wav}")
+    return out_wav
+
+
+def find_recording(slug: str) -> Path | None:
+    for ext in (".m4a", ".wav", ".mp3", ".aac"):
+        p = VOICE / f"{slug}{ext}"
+        if p.exists():
+            return p
+    return None
 
 
 # ── VoiSpark voiceover ────────────────────────────────────────────────────────
@@ -132,7 +153,7 @@ def render_talking_head(photo: Path, wav: Path, enhancer: bool) -> Path:
         "--source_image", str(photo),
         "--driven_audio", str(wav),
         "--result_dir", str(result_dir),
-        "--preprocess", "crop",
+        "--preprocess", "full",          # keep the whole photo: a vertical photo -> a vertical Reel
         "--still",                       # stable head -> reads as a steady talking-head hook
         "--size", "256",
     ]
@@ -164,11 +185,15 @@ def resolve_photo(override: str | None) -> Path:
     return FALLBACK_PHOTO
 
 
-def build_one(vertical: str, photo: Path, text: str, enhancer: bool, render_only: bool) -> Path:
+def build_one(vertical: str, photo: Path, text: str, enhancer: bool, render_only: bool,
+              audio: Path | None = None) -> Path:
     print(f"\n=== {vertical} ===")
     OUT.mkdir(parents=True, exist_ok=True)
     wav = AUDIO_OUT / f"{vertical}.wav"
-    if render_only and wav.exists():
+    audio = audio or find_recording(vertical)
+    if audio:
+        own_voice_wav(Path(audio).expanduser().resolve(), wav)
+    elif render_only and wav.exists():
         print(f"  reusing existing voiceover {wav}")
     else:
         voispark_tts(text, wav)
@@ -190,6 +215,8 @@ def main() -> None:
     ap.add_argument("--enhancer", action="store_true",
                     help="GFPGAN face sharpen (VERY slow under low RAM; off by default)")
     ap.add_argument("--render-only", action="store_true", help="reuse cached voiceover wavs")
+    ap.add_argument("--audio", default=None,
+                    help="your own voice recording (.m4a/.wav/.mp3) to lip-sync instead of an AI voice")
     args = ap.parse_args()
 
     photo = resolve_photo(args.photo)
@@ -210,7 +237,8 @@ def main() -> None:
                 "or pass --text to render a custom slug."
             )
         text = args.text
-    build_one(args.vertical, photo, text, enhancer, args.render_only)
+    build_one(args.vertical, photo, text, enhancer, args.render_only,
+              audio=Path(args.audio) if args.audio else None)
 
 
 if __name__ == "__main__":

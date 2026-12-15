@@ -16,3 +16,7 @@ __pycache__/
 *.pyc
 *.wav
 *.mp4
+# his own voice recordings — never commit
+voice/
+*.m4a
+*.mp3

@@ -41,9 +41,12 @@ def main() -> None:
         )
         return
 
-    pending = [v for v in ah.HOOKS if not (ah.OUT / f"{v}-avatar-hook.mp4").exists()]
+    # Dec 2026: only render scripts he has recorded himself (voice/<slug>.m4a),
+    # so every Reel uses his real voice, never an AI voice.
+    pending = [v for v in ah.HOOKS
+               if ah.find_recording(v) and not (ah.OUT / f"{v}-avatar-hook.mp4").exists()]
     if not pending:
-        log(f"All {len(ah.HOOKS)} avatar hooks already rendered. Nothing to do.")
+        log("Nothing new to render: every recorded script in voice/ is already done.")
         return
 
     log(f"Rendering {len(pending)} pending hook(s): {', '.join(pending)}")
