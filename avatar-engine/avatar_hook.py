@@ -68,10 +68,19 @@ HOOKS: dict[str, str] = {
         "Letting go didn't feel like giving up. It felt like putting something heavy down. "
         "What are you still holding the way you think it should be?"
     ),
+    "thank-you-card": (
+        "A student once handed me a thank-you card at the crosswalk. "
+        "It said: your smile brighten my day. I hope you have a good summer. "
+        "At Christmas, a child's mother gave me chocolate and a mug. "
+        "I was just the crossing guard. But people noticed. "
+        "Small kindness is never small. "
+        "Who brightened your day this week?"
+    ),
     "night-shifts": (
         "During COVID, I worked four night shifts in a row. "
-        "By the end, I hit a breaking point. "
+        "By the end, I was exhausted. It was my breaking point. "
         "Later, after I left medicine, I had my first restful week. "
+        "I went to the gym. I read books. "
         "Now I work on prevention, and I think about that week a lot. "
         "Prevention isn't only blood pressure and walking. "
         "It's noticing you're running on empty, before your body decides for you. "

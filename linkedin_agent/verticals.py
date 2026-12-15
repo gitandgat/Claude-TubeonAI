@@ -157,6 +157,8 @@ CROSSWALK = Vertical(
         "small kindness: a thank-you card, a gift, drivers who stopped anyway",
         "starting over in a new country and a new city",
         "the fear of disappointing yourself",
+        "cold exposure and doing hard, uncomfortable things on purpose",
+        "why he cares about health: he saw people suffer every day",
     ),
     first_comment="",
     cta_fallback="",
