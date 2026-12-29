@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The **Crosswalk Wisdom** content automation hub — a personal monorepo of independent, largely self-contained systems that share one `.env`, one Python environment, and (for some) the Zernio/Encharge accounts. The three actively-developed systems are:
 
-1. **Python content pipeline** (repo root) — repurposes YouTube videos into social media copy using the TubeonAI API, schedules posts to Zernio, and manages Encharge email subscribers.
+1. **Python content pipeline** (repo root) — turns YouTube videos into credited social drafts (TubeOnAI new API for transcripts, Claude for writing; old /api/developer/v1 closed Jan 15, 2027), schedules posts to Zernio, and manages Encharge email subscribers.
 2. **Remotion video generator** (`crosswalk-remotion/`) — renders animated social videos (Instagram reels, TikTok, LinkedIn, quiz results, explainers) using React + Remotion.
 3. **LinkedIn Verticals Engine** (`linkedin_agent/` + `run_verticals.py`) — autonomous daily LinkedIn content engine; the most actively maintained system (see current branch history).
 
@@ -101,7 +101,9 @@ pytest linkedin_agent/tests/
 | File | Purpose |
 |------|---------|
 | `main.py` | CLI entry point — orchestrates summary → repurpose → save |
-| `tubeonai_client.py` | TubeonAI API wrapper (summaries, prompts, repurpose with polling) |
+| `tubeonai_client.py` | TubeOnAI new API wrapper (/v1/ai/transcript, /v1/ai/account) |
+| `health_drafts.py` | Daily: 2 credited LinkedIn drafts from fresh health videos, saved as Zernio drafts |
+| `credited_writing.py` | Rules for posts built from others' content: credit the source, [brackets] for his take, nothing invented |
 | `encharge_client.py` | Encharge API wrapper (subscribers, tags, quiz results) |
 | `prompts.py` | Platform prompt definitions — edit here to change generated content |
 | `webhook_server.py` | FastAPI server deployed to Railway; receives quiz results from the Fear Audit app and tags Encharge subscribers |

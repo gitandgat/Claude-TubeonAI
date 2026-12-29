@@ -22,15 +22,14 @@ session.mount('https://', adapter)
 
 results = {}
 
-# 1. TubeonAI
+# 1. TubeonAI (new API; the old /api/developer/v1 closes Jan 15, 2027)
 try:
-    response = session.post(
-        "https://api.tubeonai.com/api/v1/summaries",
+    response = session.get(
+        "https://app.tubeonai.com/v1/ai/account",
         headers={"Authorization": f"Bearer {os.getenv('TUBEONAI_API_KEY')}"},
-        json={"url": "https://example.com"},
         timeout=10
     )
-    results['TubeonAI'] = '✅' if response.status_code in [200, 201, 400, 401] else '❌'
+    results['TubeonAI'] = '✅' if response.status_code == 200 else f'❌ ({response.status_code})'
 except Exception as e:
     results['TubeonAI'] = f'❌ ({type(e).__name__})'
 

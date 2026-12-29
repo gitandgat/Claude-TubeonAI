@@ -52,7 +52,7 @@ def search_youtube(query: str, n: int = 15) -> List[Dict]:
     cmd = [
         ytdlp,
         f"ytsearch{n}:{query}",
-        "--print", "%(title)s|||%(webpage_url)s|||%(id)s",
+        "--print", "%(title)s|||%(webpage_url)s|||%(id)s|||%(channel)s",
         "--no-download",
         "--quiet",
         "--no-warnings",
@@ -64,8 +64,9 @@ def search_youtube(query: str, n: int = 15) -> List[Dict]:
             if "|||" not in line:
                 continue
             parts = line.split("|||")
-            if len(parts) == 3:
-                videos.append({"title": parts[0], "url": parts[1], "id": parts[2]})
+            if len(parts) >= 3:
+                videos.append({"title": parts[0], "url": parts[1], "id": parts[2],
+                               "channel": parts[3] if len(parts) > 3 else ""})
         return videos
     except subprocess.TimeoutExpired:
         print("  Warning: yt-dlp search timed out")

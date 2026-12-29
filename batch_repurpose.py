@@ -1,150 +1,106 @@
+#!/usr/bin/env python3
 """
-Batch Content Repurposer
-========================
-Add YouTube URLs to the URLS list below, then run:
+Batch Content Repurposer (new TubeOnAI API)
+===========================================
+For a video or article you love:
+  1. TubeOnAI's new API fetches the transcript (videos without captions are
+     skipped so no credits are spent).
+  2. Claude writes credited drafts for each platform (repurpose_local.py),
+     with [brackets] for your own take. Nothing is invented.
+  3. Saves output/YYYY-MM-DD/<title>.txt, and with --drafts also saves the
+     LinkedIn and Facebook text as DRAFTS in Zernio. Nothing posts by itself.
 
-    python batch_repurpose.py
+Usage:
+    python3 batch_repurpose.py https://www.youtube.com/watch?v=...
+    python3 batch_repurpose.py URL1 URL2 --drafts
+    python3 batch_repurpose.py URL --platforms linkedin,facebook --drafts
 
-Each video is summarised and repurposed into all 7 platforms.
-Output is saved to output/YYYY-MM-DD/<safe-title>.txt — one file per video.
-Failed videos are skipped and reported at the end.
+Old tubeonai.com/summaries/... links came from the closed API; use the
+original YouTube link instead.
 """
+from __future__ import annotations
 
-import os
+import argparse
+import datetime
 import re
-import json
-from datetime import date
 from pathlib import Path
-from dotenv import load_dotenv
 
-from tubeonai_client import TubeonAIClient
-from prompts import PLATFORMS
+from dotenv import load_dotenv
 
 load_dotenv()
 
-# ── Add your URLs here ─────────────────────────────────────────────────────────
-# Retry: 4 connection failures from previous batch run
-URLS = [
-    "https://tubeonai.com/summaries/019c5bab-839b-72a1-b375-0f77ec482a32",  # 10 signs you might be BURNT OUT
-    "https://tubeonai.com/summaries/a04ade38-6088-4ef1-8c57-08aca31700ea",  # Erasing Fears & Traumas | Huberman Lab
-    "https://tubeonai.com/summaries/019c6428-2062-7236-b88c-468588e58b11",  # We Not The Same - Fearless Motivation
-    "https://tubeonai.com/summaries/019c5227-2a90-7073-b968-a834a762b984",  # Learn French - The Mistaken Identity Story
-]
-# ──────────────────────────────────────────────────────────────────────────────
+from credited_writing import source_header
+from repurpose_local import format_output, repurpose
+from tubeonai_client import TubeonAIClient, TubeonAIError
 
-PROMPT_IDS_FILE = Path("prompt_ids.json")
-TUBEONAI_SUMMARY_RE = re.compile(r"tubeonai\.com/summaries/([0-9a-f-]{36})", re.I)
-OUTPUT_DIR = Path("output") / date.today().isoformat()
+ACCOUNTS = {"linkedin": "690940455f6fbb9ef8323070", "facebook": "6909409a5f6fbb9ef8323074"}
+OUTPUT_DIR = Path("output") / datetime.date.today().isoformat()
+MAX_SOURCE_CHARS = 12000
 
 
-def get_or_create_prompt_ids(client: TubeonAIClient) -> dict:
-    if PROMPT_IDS_FILE.exists():
-        with open(PROMPT_IDS_FILE) as f:
-            ids = json.load(f)
-        if all(k in ids for k in PLATFORMS):
-            return ids
+def safe_name(title: str) -> str:
+    return re.sub(r"[^\w\- ]+", "", title).strip()[:80] or "repurposed"
 
-    print("[setup] Creating saved prompts in TubeonAI (one-time)...")
-    existing = {p["title"]: p["id"] for p in client.list_prompts()}
-    ids = {}
-    for key, platform in PLATFORMS.items():
-        title = f"[auto] {platform['label']}"
-        if title in existing:
-            ids[key] = existing[title]
-        else:
-            ids[key] = client.create_prompt(title, platform["prompt"])
-            print(f"  + Created: {title}")
 
-    with open(PROMPT_IDS_FILE, "w") as f:
-        json.dump(ids, f, indent=2)
+def save_drafts(title: str, sections: dict, platforms: list[str]) -> list[str]:
+    from zernio_client import ZernioClient
+    z = ZernioClient()
+    when = (datetime.date.today() + datetime.timedelta(days=1)).isoformat() + "T12:00:00"
+    ids = []
+    for key in ("linkedin", "facebook"):
+        if key not in platforms or key not in sections:
+            continue
+        text = sections[key]
+        resp = z.schedule_post(
+            content=text, scheduled_for=when, timezone="America/Toronto",
+            platforms=[{"platform": key, "accountId": ACCOUNTS[key], "customContent": text}],
+            title=title[:90], is_draft=True)
+        post = resp.get("post", resp) if isinstance(resp, dict) else {}
+        ids.append(f"{key}:{post.get('_id') or post.get('id') or '?'}")
     return ids
 
 
-def safe_filename(title: str) -> str:
-    return "".join(c if c.isalnum() or c in " -_" else "" for c in title).strip()[:60]
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Credited drafts from a video or article.")
+    ap.add_argument("urls", nargs="+", help="YouTube video, article or public PDF links.")
+    ap.add_argument("--platforms", help="Comma-separated subset (default: all).")
+    ap.add_argument("--drafts", action="store_true",
+                    help="Also save LinkedIn/Facebook text as Zernio drafts.")
+    args = ap.parse_args()
 
-
-def save_output(title: str, results: dict) -> Path:
+    from prompts import PLATFORMS
+    platforms = args.platforms.split(",") if args.platforms else list(PLATFORMS)
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    out_file = OUTPUT_DIR / f"{safe_filename(title)}.txt"
+    tube = TubeonAIClient()
+    failed = []
 
-    with open(out_file, "w") as f:
-        f.write(f"# {title}\n\n")
-        for platform, content in results.items():
-            label = PLATFORMS[platform]["label"]
-            f.write(f"{'=' * 60}\n## {label}\n{'=' * 60}\n\n")
-            f.write(content.strip())
-            f.write("\n\n")
-
-    return out_file
-
-
-def process(url: str, client: TubeonAIClient, prompt_ids: dict):
-    """Summarise and repurpose one URL. Returns (title, output_path)."""
-    m = TUBEONAI_SUMMARY_RE.search(url)
-    if m:
-        summary_id = m.group(1)
-        summary = client.get_summary(summary_id)
-    else:
-        resp = client.create_summary(url)
-        summary_id = resp["data"]["id"]
-        if resp["data"].get("status") not in ("ready", "completed"):
-            summary = client.wait_for_summary(summary_id)
-        else:
-            summary = resp
-
-    title = summary["data"].get("title", "Untitled")
-
-    results = {}
-    for key, platform in PLATFORMS.items():
-        repurpose_resp = client.create_repurpose(
-            summary_id=summary_id,
-            prompt_id=prompt_ids[key],
-            fmt=platform["format"],
-        )
-        data = repurpose_resp.get("data", {})
-        if data.get("status") == "completed" and data.get("content"):
-            results[key] = data["content"]
-        else:
-            check_url = repurpose_resp.get("_links", {}).get("check_status")
-            if not check_url:
-                raise RuntimeError(f"No check_status URL: {repurpose_resp}")
-            results[key] = client.wait_for_repurpose(check_url)
-
-    out_file = save_output(title, results)
-    return title, out_file
-
-
-def main():
-    api_key = os.getenv("TUBEONAI_API_KEY")
-    if not api_key:
-        raise SystemExit("Error: TUBEONAI_API_KEY not set in .env")
-
-    client = TubeonAIClient(api_key)
-    prompt_ids = get_or_create_prompt_ids(client)
-
-    total = len(URLS)
-    done, failed = [], []
-
-    print(f"\nBatch repurpose: {total} video{'s' if total != 1 else ''}\n")
-
-    for i, url in enumerate(URLS, 1):
-        print(f"[{i}/{total}] {url}")
+    for url in args.urls:
+        if "tubeonai.com/summaries/" in url:
+            print(f"\n✗ {url}\n  Old summary link from the closed API. Use the original video link.")
+            failed.append(url)
+            continue
+        print(f"\n• {url}")
         try:
-            title, out_file = process(url, client, prompt_ids)
-            done.append((title, out_file))
-            print(f"  ✓ Saved: {out_file}\n")
+            t = tube.get_transcript(url)
+            title = t["title"] or url
+            source = source_header(title, t["url"]) + "\nTRANSCRIPT:\n" + t["text"][:MAX_SOURCE_CHARS]
+            out = repurpose(source, title=title, platforms=platforms)
+            labels = {PLATFORMS[k]["label"]: k for k in PLATFORMS}
+            by_key = {labels[label]: text for label, text in out["sections"]}
+            path = OUTPUT_DIR / f"{safe_name(title)}.txt"
+            path.write_text(format_output(title, out["sections"]))
+            print(f"  ✓ Saved {path}")
+            if args.drafts:
+                print(f"  ✓ Zernio drafts: {', '.join(save_drafts(title, by_key, platforms))}")
+        except TubeonAIError as e:
+            print(f"  ✗ Skipped: {e}")
+            failed.append(url)
         except Exception as e:
-            failed.append((url, str(e)))
-            print(f"  ✗ Failed: {e}\n")
+            print(f"  ✗ Error: {e}")
+            failed.append(url)
 
-    print("=" * 60)
-    print(f"Done: {len(done)} succeeded, {len(failed)} failed")
-    print(f"Output folder: {OUTPUT_DIR.resolve()}")
     if failed:
-        print("\nFailed URLs:")
-        for url, err in failed:
-            print(f"  {url}\n    {err}")
+        print(f"\n{len(failed)} link(s) skipped: " + ", ".join(failed))
 
 
 if __name__ == "__main__":

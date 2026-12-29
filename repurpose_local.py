@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local, no-API repurpose fallback for when TubeonAI fails.
+"""Repurpose a video or article into credited platform drafts (no TubeOnAI prompts needed).
 
 TubeonAI's pipeline (summarise -> repurpose x7) sometimes dies at "Preparing
 audio" with status=failed. The documented fallback was MANUAL ("paste a summary,
@@ -32,12 +32,9 @@ from linkedin_agent.engine.virality_grader import grade as grade_virality
 
 SECTION_RULE = "=" * 60
 
-SYSTEM = """You are Dr. Sahawat, writing for Crosswalk Wisdom. You repurpose one piece of source content into platform-native social copy. First person, warm, grounded, direct, never preachy. Write as original lived experience and never mention the source or "the video".
+from credited_writing import CREDIT_RULES
 
-HARD BANS:
-- No AI slop: unleash, dive into, game-changer, supercharge, transformative, leverage, empower, unlock, cutting edge, paradigm shift, "here's what I learned", "at the end of the day", "honestly", "literally", "let's be real".
-- No em dashes. Use commas or periods.
-- No meta section labels (HOOK:, CTA:) UNLESS the platform format explicitly asks for cues like [Slide N], [VISUAL], or [ON SCREEN TEXT].
+SYSTEM = CREDIT_RULES + """
 
 Follow the platform instructions exactly. Output ONLY the post copy, nothing else."""
 

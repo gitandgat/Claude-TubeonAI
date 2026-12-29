@@ -1,6 +1,6 @@
 """
 Platform-specific repurpose prompts.
-Each prompt tells TubeonAI exactly what to generate.
+Each prompt tells the writer (Claude, via repurpose_local.py) what to generate.\nShared rules for credited posts live in credited_writing.py.
 All prompts include an email list CTA to drive subscribers.
 """
 
@@ -8,28 +8,16 @@ CTA = "End with a CTA inviting readers to join the free email list for more excl
 
 PLATFORMS = {
     "linkedin": {
-        "label": "LinkedIn Post IMG",
+        "label": "LinkedIn Post",
         "format": "custom",
         "prompt": (
-            "Write a LinkedIn post for Crosswalk Wisdom targeting unmatched International Medical Graduates (IMGs) in Canada.\n\n"
-            "AUDIENCE: A 34-year-old IMG from India. Passed MCCQE Part 1. Failed CaRMS twice. Working as a lab assistant at $48K/year. "
-            "Family back home thinks he is almost a doctor in Canada. Googles 'IMG unmatched career options' at midnight.\n\n"
-            "STRUCTURE — follow this exactly:\n"
-            "1. HOOK (2 lines max): Status-drop or vulnerability contrast. Cognitive dissonance. "
-            "Example style: 'For 10 years, doctor was not what I did. It was who I was.'\n"
-            "2. REFRAME: 'The question is not X. It is Y.' — shift from failure framing to discovery framing.\n"
-            "3. SENSORY LIST: 3 lines starting with ✨ — specific and sensory. "
-            "Use real details: Tim Hortons, lab coat, $18,000, midnight Google search, parking lot tears, WhatsApp family chat, CaRMS email.\n"
-            "4. LESSONS LIST: 3 lines starting with 👣 — lessons as short infinitive phrases.\n"
-            "5. BRAND REVEAL: 'I call it Crosswalk Wisdom — [one-line description].' Mid-post only, never at start.\n"
-            "6. CTA: End with 'X minutes. 📬 Link in the comments.' Never put URLs in the post body.\n"
-            "7. QUESTION: One universal engagement question any professional would answer.\n"
-            "8. HASHTAGS: Exactly 4. Always #CrosswalkWisdom #IMGCanada plus 2 contextual.\n\n"
-            "RULES:\n"
-            "- Never mention the video or source. Write as original lived experience.\n"
-            "- Never preach. Share what was found, not what the reader should do.\n"
-            "- Sensory specifics only — no abstract burnout language.\n"
-            "- Under 1500 characters total."
+            "Write a LinkedIn post that shares what Sahawat took from this content.\n\n"
+            "- Open with one plain, specific line about the idea.\n"
+            "- Credit the creator and title in the first two or three lines.\n"
+            "- 80-220 words, short paragraphs, no bullet lists.\n"
+            "- One to three [bracket] placeholders where his own take goes.\n"
+            "- End with one simple question, then #CrosswalkWisdom and one or two more hashtags.\n"
+            "- Output only the post text."
         ),
     },
     "instagram_carousel": {
